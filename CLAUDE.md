@@ -43,6 +43,8 @@ Admin console: http://localhost:8010/docs (Authorize with `ADMIN_TOKEN` from `ba
   that's ~10x slower.
 - Lists are filled from a recipe (`app/catalog/build/recipe.py`). Hand fixes go in `list_overrides`, never
   as direct edits to `category_entities` (a rebuild would undo them).
+- Tiers: position by fame (`app/game/scoring.py`), overridden per day's question by `tier_pins`. Fix a
+  wrong tier with a pin, not by changing scoring for everyone.
 - Tests write only to the throwaway edition `zz` and `zz`-prefixed rows, and clean up. Keep it that way.
 
 ## Sources

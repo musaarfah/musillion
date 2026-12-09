@@ -3,6 +3,8 @@ Every signal is measured on the normalized answer (mus_norm) against each name, 
 words dropped (mus_core: "mezan bank" -> "mezan"), keeping the best per entity."""
 from dataclasses import asdict, dataclass
 
+from ..game.scoring import points_for
+
 ACCEPT = 0.6  # whole-name similarity good enough to count as correct...
 CLEAR_LEAD = 0.1  # ...if it beats the next name by this much
 SUGGEST = 0.4  # whole-name similarity worth a "did you mean"
@@ -20,6 +22,8 @@ class Candidate:
     part: float = 0.0  # best similarity to some part of a name ("nusrat fatah" in "nusrat fateh ali khan")
     word: bool = False  # the answer is whole word(s) of a name ("atif" in "atif aslam")
     rank: float | None = 0.5  # fame among the question's answers: 0 = most famous .. 1; None = no article
+    position: int | None = None  # place among the question's answers, 1 = most famous; None = no article
+    pool_size: int | None = None  # how many of the question's answers have a place
 
 
 def allowed_edits(length: int) -> int:
@@ -75,21 +79,26 @@ def decide(candidates: list[Candidate], answer_length: int) -> dict:
 # best per entity, with each entity's fame rank among those same answers. Fame = Wikipedia pageviews, then
 # the number of names an article is known by. No article: rank null (rarest). A question has a few thousand
 # names at most, so scoring all of them per answer is cheap.
-CANDIDATES = """
-with n as (select mus_norm(%(answer)s) as v),
--- v: the answer normalized; c: the same without generic words ("operation gibraltar" -> "gibraltar")
-q as (select v, coalesce(mus_core(v), v) as c from n),
-pool as (
-  select e.id, e.name, e.pageviews, e.wiki_pageid,
+# The question's answers (its lists, limited to its countries) and each one's place by fame. Shared by
+# matching and the admin tier view so both rank identically.
+POOL = """pool as (
+  select e.id, e.name, e.description, e.pageviews, e.wiki_pageid,
          (select count(*) from aliases a2 where a2.entity_id = e.id) as n_aliases
   from entities e
   where e.countries && %(countries)s::text[]
     and exists (select 1 from category_entities ce where ce.entity_id = e.id and ce.category_id = any(%(lists)s::int[]))
 ),
 ranked as (
-  select id, percent_rank() over (order by pageviews desc nulls last, n_aliases desc) as rank
+  select id, percent_rank() over w as rank, row_number() over w as position, count(*) over () as pool_size
   from pool where wiki_pageid is not null
-),
+  window w as (order by pageviews desc nulls last, n_aliases desc, id)
+)"""
+
+CANDIDATES = """
+with n as (select mus_norm(%(answer)s) as v),
+-- v: the answer normalized; c: the same without generic words ("operation gibraltar" -> "gibraltar")
+q as (select v, coalesce(mus_core(v), v) as c from n),
+""" + POOL + """,
 scored as (
   -- Whole-name signals compare the forms without generic words on both sides, so a shared
   -- "operation" or "bank" can't make two different names look alike.
@@ -111,7 +120,7 @@ scored as (
 ),
 -- Keep the best few by EACH signal (ties broken by fame), so every rule in decide() sees its own leaders.
 leaders as (
-  select p.id, p.name, s.*, r.rank,
+  select p.id, p.name, s.*, r.rank, r.position, r.pool_size,
          row_number() over (order by s.exact desc, r.rank nulls last) as by_exact,
          row_number() over (order by s.edits, r.rank nulls last) as by_edits,
          row_number() over (order by s.full_sim desc, r.rank nulls last) as by_full,
@@ -119,7 +128,7 @@ leaders as (
          row_number() over (order by s.part_sim desc, r.rank nulls last) as by_part
   from scored s join pool p on p.id = s.entity_id left join ranked r on r.id = p.id
 )
-select id, name, exact, edits, full_sim, part_sim, word, rank
+select id, name, exact, edits, full_sim, part_sim, word, rank, position, pool_size
 from leaders"""
 
 
@@ -130,7 +139,8 @@ def candidates(conn, list_ids: list[int], countries: list[str], answer: str) -> 
     length = conn.execute("select length(mus_norm(%s)) as n", (answer,)).fetchone()["n"]
     cs = [Candidate(entity_id=r["id"], name=r["name"], exact=r["exact"], edits=int(r["edits"]),
                     full=float(r["full_sim"]), part=float(r["part_sim"]), word=r["word"],
-                    rank=None if r["rank"] is None else float(r["rank"])) for r in rows]
+                    rank=None if r["rank"] is None else float(r["rank"]),
+                    position=r["position"], pool_size=r["pool_size"]) for r in rows]
     return cs, length
 
 
@@ -144,3 +154,18 @@ def explain(conn, list_ids: list[int], countries: list[str], answer: str) -> dic
     verdict = decide(cs, length)
     return {"verdict": verdict["status"], "match": verdict.get("match") and asdict(verdict["match"]),
             "normalized_length": length, "candidates": [asdict(c) for c in cs]}
+
+
+def answer_tiers(conn, list_ids: list[int], countries: list[str], pins: dict[int, int] | None = None) -> list[dict]:
+    """Every answer to a question with its place and the points it scores, most famous first. pins
+    (entity id -> points, from tier_pins) override the position tier; `auto` keeps the position tier."""
+    rows = conn.execute("with " + POOL + """
+        select p.id, p.name, p.description, p.pageviews, r.position, r.pool_size
+        from pool p left join ranked r on r.id = p.id
+        order by r.position nulls last, p.name""", {"lists": list_ids, "countries": countries},
+                        prepare=False).fetchall()
+    for r in rows:
+        r["auto"] = points_for(r["position"], r["pool_size"])
+        r["pinned"] = (pins or {}).get(r["id"])
+        r["points"] = r["pinned"] or r["auto"]
+    return rows

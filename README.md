@@ -70,6 +70,7 @@ at random. Once a day has been played, its questions are locked, and every quest
 | | `GET /api/play/results` | the finished play |
 | Admin | `/admin/questions` | write, edit (until played), search, try answers |
 | | `/admin/days` | schedule, check, publish, history; which day is live |
+| | `/admin/days/{day}/questions/{n}/tiers`, `.../pins` | every answer's tier for that day's question; set or clear a hand-picked tier |
 | | `/admin/lists` | recipes, builds and their change reports, browse answers |
 | | `/admin/lists/{slug}/overrides`, `/admin/entities` | hand fixes and extra spellings |
 | | `POST /admin/cleanup` | delete answers no list or play uses any more |
@@ -101,14 +102,17 @@ From the command line: `cd backend && ../.venv/bin/python -m app.cli build <slug
 - **Data** (`backend/migrations/`, applied in order): `entities` are real things (mostly Wikipedia
   articles), `aliases` every name each is known by, `categories` the answer lists (with recipes) joined
   through `category_entities`. `questions` point at lists; `days` and `day_questions` schedule them per
-  edition. `list_overrides` and `build_runs` record hand fixes and every build; `plays` and
+  edition. `list_overrides` and `build_runs` record hand fixes and every build, `tier_pins` hand-set tiers; `plays` and
   `play_answers` record each browser's game.
 - **Matching** (`backend/app/catalog/match.py`): Postgres' `mus_norm()` is the one spelling rule set, and
   `mus_core()` drops generic words (Bank, Battle of, TV). The verdict rules run in order: exact name →
   small typo → clearly the closest → first or last name only (asks "Matlab…?") → wrong.
-- **Scoring:** fame is a correct answer's rank among the question's own answers by Wikipedia pageviews;
-  the rarest 5% score 100, and answers without an article count as rarest (`backend/app/settings.py`;
-  tier names and colours in `web/config/tiers.ts`).
+- **Scoring:** a correct answer's place among the question's own answers by Wikipedia pageviews. The top
+  5 are Mamooli in any list; then up to 15% Maroof, 40% Nadir, 75% Nayab, the rest Yakta. Answers without
+  an article count as rarest (`backend/app/settings.py`; tier names and colours in `web/config/tiers.ts`).
+  **Manual pass:** before publishing, read each question's tiers and pin the ones that are wrong for that
+  question (Zardari is famous, but not as a caretaker minister). A pin (`tier_pins`) applies to one answer
+  on one day's question only, and wins over the position tier.
 - **Countries and editions:** an answer counts only if its countries overlap the question's, so
   subcontinent questions can come later. Editions (timezone, size, timer) are in `backend/app/settings.py`.
 - **The server owns the game:** it serves one question at a time and keeps the clock (25 s plus 3 s grace).

@@ -92,15 +92,21 @@ def answer(conn, edition: Edition, client_id: str, text: str | None, confirm: bo
         if not text:
             return finish("timeout", 0, None)  # the browser sends an empty answer when its timer runs out
 
+        def points(m) -> int:  # a pin for this answer on this day's question wins over its position
+            pin = conn.execute("""select points from tier_pins where edition = %s and day = %s and position = %s
+                                  and entity_id = %s""", (edition.id, play["day"], cur["position"], m.entity_id)).fetchone()
+            return pin["points"] if pin else points_for(m.position, m.pool_size)
+
         verdict = check_answer(conn, cur["category_ids"], cur["countries"], text)
         if verdict["status"] == "correct":
-            return finish("correct", points_for(verdict["match"].rank), verdict["match"].entity_id)
+            m = verdict["match"]
+            return finish("correct", points(m), m.entity_id)
         if verdict["status"] == "wrong":
             return finish("wrong", 0, None)
         match = verdict["match"]
         conn.execute("""update play_answers set status = 'maybe', answer = %s, suggested_entity_id = %s, suggested_points = %s
                         where play_id = %s and position = %s""",
-                     (text, match.entity_id, points_for(match.rank), play["id"], cur["position"]))
+                     (text, match.entity_id, points(match), play["id"], cur["position"]))
         return {"status": "maybe", "suggestion": match.name}
 
 

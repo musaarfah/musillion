@@ -43,9 +43,14 @@ def test_rejects():
     assert verdict([], 6) == "wrong"
 
 
-def test_points():
-    assert [points_for(r) for r in (0, 0.29, 0.3, 0.6, 0.8, 0.95, 1)] == [10, 10, 30, 60, 85, 100, 100]
-    assert points_for(None) == 100
+def test_points_by_position():
+    # the top 5 are Mamooli in any list; past that, tiers by share of the list
+    assert [points_for(p, 400) for p in (1, 5, 6, 60, 61, 160, 161, 300, 301, 400)] == \
+        [10, 10, 30, 30, 60, 60, 85, 85, 100, 100]
+    assert points_for(5, 6) == 10 and points_for(6, 6) == 100  # a tiny list: top 5, then the rest
+    assert points_for(41, 173) == 60  # Jofra Archer among Babar's dismissers: Nadir, no longer Mamooli
+    assert points_for(10, 400) == 30  # In the Name of God among pre-2010 films: Maroof
+    assert points_for(None, 400) == 100  # no Wikipedia article: rarest
 
 
 def test_day_flips_at_karachi_midnight():

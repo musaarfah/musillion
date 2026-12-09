@@ -31,9 +31,11 @@ DEFAULT_EDITION = "pk"
 
 GRACE_SECONDS = 3  # allowed past the limit for network lag before an answer counts as late
 
-# Points by fame: rank = share of the question's answers more famous than this one (0 = the most famous).
+# Points by an answer's POSITION among the question's answers, most famous first. Only the handful
+# everyone thinks of is Mamooli, however long the list; past that, tiers widen by share of the list.
 # The frontend shows tier names and colours by these point values (web/config/tiers.ts).
-TIERS = [(0.3, 10), (0.6, 30), (0.8, 60), (0.95, 85), (1.0, 100)]
-NO_ARTICLE_POINTS = 100  # an answer without a Wikipedia article is as rare as it gets
+MAMOOLI_TOP = 5  # positions 1-5: Mamooli (10)
+TIERS = [(0.15, 30), (0.40, 60), (0.75, 85)]  # up to this share of the list -> points; beyond: 100
+MAMOOLI_POINTS, RAREST_POINTS = 10, 100
 
 MAX_ANSWER_LENGTH = 120

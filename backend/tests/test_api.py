@@ -102,3 +102,26 @@ def test_hand_fixes_survive_and_apply(client, admin, zz, db):
 def test_recipes_are_validated(client, admin, zz):
     bad = {"slug": "zz_bad", "name": "zz bad", "recipe": {"rootz": {"X": 1}}}
     assert client.post("/admin/lists", json=bad, headers=admin).status_code == 422
+
+
+def test_a_pin_sets_one_answers_tier_on_one_question(client, admin, zz, db):
+    # Zardari answers both: famous as a leader (Mamooli by position), pinned Nayab as a caretaker minister
+    q1 = make_question(client, admin, "zz Name a Pakistani leader", ["history_leaders"])
+    q2 = make_question(client, admin, "zz Name a caretaker minister", ["caretaker_ministers"])
+    day = publish_today(client, admin, zz, [q1, q2])
+    zardari = db.execute("select id from entities where name = 'Asif Ali Zardari'").fetchone()["id"]
+    pins = f"/admin/days/{day}/questions/2/pins?edition=zz"
+    assert client.put(pins, json={"entity_id": zardari, "points": 50}, headers=admin).status_code == 422
+    not_an_answer = db.execute("select id from entities where name = 'Arshad Nadeem'").fetchone()["id"]
+    assert client.put(pins, json={"entity_id": not_an_answer, "points": 85}, headers=admin).status_code == 422
+    assert client.put(pins, json={"entity_id": zardari, "points": 85}, headers=admin).status_code == 200
+
+    rows = client.get(f"/admin/days/{day}/questions/2/tiers?edition=zz", headers=admin).json()["rows"]
+    row = next(r for r in rows if r["id"] == zardari)
+    assert (row["auto"], row["pinned"], row["points"]) == (10, 85, 85)
+
+    client.post("/api/play?edition=zz")
+    assert client.post("/api/play/answer?edition=zz", json={"answer": "Asif Ali Zardari"}).json()["points"] == 10
+    client.post("/api/play?edition=zz")
+    r = client.post("/api/play/answer?edition=zz", json={"answer": "Asif Ali Zardari"}).json()
+    assert r.get("points") == 85, r

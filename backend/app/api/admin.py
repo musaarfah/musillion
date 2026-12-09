@@ -98,6 +98,17 @@ def update_question(question_id: int, body: QuestionIn, conn=Conn):
     return get_question(question_id, conn)
 
 
+@router.get("/questions/{question_id}/tiers", tags=["questions"])
+def tiers(question_id: int, conn=Conn):
+    """Every answer to this question with its place by fame and the points it would score, most famous
+    first: the manual pass before publishing."""
+    rows = match.answer_tiers(conn, *_scope(conn, question_id))
+    counts = {}
+    for r in rows:
+        counts[r["points"]] = counts.get(r["points"], 0) + 1
+    return {"answers": len(rows), "per_tier": dict(sorted(counts.items())), "rows": rows}
+
+
 class TryIn(BaseModel):
     answer: str = Field(min_length=1, max_length=MAX_ANSWER_LENGTH)
 
@@ -207,6 +218,64 @@ def unpublish(day: date, edition: Edition = Depends(get_edition), conn=Conn):
     conn.execute("update days set status = 'draft', published_at = null where edition = %s and day = %s",
                  (edition.id, day))
     return _day(conn, edition, day)
+
+
+
+# ---------------------------------------------------------------- tiers (the manual pass)
+
+def _slot(conn, edition: Edition, day: date, position: int) -> dict:
+    row = conn.execute("""select q.id, q.prompt, q.category_ids, q.countries from day_questions dq
+                          join questions q on q.id = dq.question_id
+                          where dq.edition = %s and dq.day = %s and dq.position = %s""",
+                       (edition.id, day, position)).fetchone()
+    if not row:
+        raise HTTPException(404, "no question at that position on that day")
+    return row
+
+
+@router.get("/days/{day}/questions/{position}/tiers", tags=["tiers"])
+def day_tiers(day: date, position: int, edition: Edition = Depends(get_edition), conn=Conn):
+    """Every answer to this day's question with its tier: `auto` by position, `pinned` if you set one,
+    `points` is what a player scores. Most famous first."""
+    q = _slot(conn, edition, day, position)
+    pins = {r["entity_id"]: r["points"] for r in conn.execute(
+        "select entity_id, points from tier_pins where edition = %s and day = %s and position = %s",
+        (edition.id, day, position))}
+    rows = match.answer_tiers(conn, q["category_ids"], q["countries"], pins)
+    counts = {}
+    for r in rows:
+        counts[r["points"]] = counts.get(r["points"], 0) + 1
+    return {"question": q["prompt"], "answers": len(rows), "pins": len(pins),
+            "per_tier": dict(sorted(counts.items())), "rows": rows}
+
+
+class PinIn(BaseModel):
+    entity_id: int
+    points: int = Field(description="10 Mamooli, 30 Maroof, 60 Nadir, 85 Nayab, 100 Yakta")
+    note: str | None = None
+
+
+@router.put("/days/{day}/questions/{position}/pins", tags=["tiers"])
+def pin_tier(day: date, position: int, body: PinIn, edition: Edition = Depends(get_edition), conn=Conn):
+    """Set one answer's tier on this day's question. Answers already given keep their points."""
+    if body.points not in (10, 30, 60, 85, 100):
+        raise HTTPException(422, "points must be 10, 30, 60, 85 or 100")
+    q = _slot(conn, edition, day, position)
+    if not any(r["id"] == body.entity_id for r in match.answer_tiers(conn, q["category_ids"], q["countries"])):
+        raise HTTPException(422, "that entity is not an answer to this question")
+    conn.execute("""insert into tier_pins (edition, day, position, entity_id, points, note) values (%s, %s, %s, %s, %s, %s)
+                    on conflict (edition, day, position, entity_id)
+                    do update set points = excluded.points, note = excluded.note, created_at = now()""",
+                 (edition.id, day, position, body.entity_id, body.points, body.note))
+    return {"ok": True}
+
+
+@router.delete("/days/{day}/questions/{position}/pins/{entity_id}", tags=["tiers"])
+def unpin_tier(day: date, position: int, entity_id: int, edition: Edition = Depends(get_edition), conn=Conn):
+    """Back to the position tier."""
+    conn.execute("delete from tier_pins where edition = %s and day = %s and position = %s and entity_id = %s",
+                 (edition.id, day, position, entity_id))
+    return {"ok": True}
 
 
 # ---------------------------------------------------------------- lists
