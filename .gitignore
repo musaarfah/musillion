@@ -1,0 +1,14 @@
+# Secrets: only the .env.example templates are committed
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Downloaded data (re-fetched by cricket/load.py --refresh)
+cricket/data/
+
+.DS_Store

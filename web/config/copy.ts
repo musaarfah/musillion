@@ -1,0 +1,30 @@
+// Every word the UI shows, in Roman Urdu. Questions themselves come from the database, in English.
+export const copy = {
+  title: 'Musillion',
+  tagline: 'Saat sawal, saat jawab',
+  play: 'Khelo!',
+  photoCredit: 'Photo: Baharwassan, CC BY-SA 4.0, via Wikimedia Commons',
+
+  question: (n: number, total: number) => `Sawal ${n} / ${total}`,
+  placeholder: 'Jawab likho…',
+  answerLabel: 'Jawab',
+  send: 'Jawab bhejo',
+  firstHint: 'Ek hi jawab. Soch ke likho.',
+  didYouMean: (name: string) => `Matlab, ${name}?`,
+  yes: 'Haan',
+  no: 'Nahi',
+  wrong: 'Ghalat',
+  timeout: 'Waqt khatam',
+  secondsLeft: (s: number) => `${s} second baqi`,
+  loading: 'Ruko…',
+  error: 'Kuch ghalat ho gaya.',
+  retry: 'Dobara koshish karo',
+
+  shabash: 'Shabash!',
+  todaysResult: 'Aaj ka natija',
+  total: 'Kul score',
+  share: 'Share karo',
+  shared: 'Copy ho gaya!',
+  home: 'Ghar',
+  shareText: (total: number, max: number) => `Musillion: aaj mera score ${total} / ${max}. Tum kitna banaoge?`,
+};

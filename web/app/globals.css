@@ -1,0 +1,67 @@
+/* The truck-art theme. A future edition swaps these variables, not the components. */
+:root {
+  --navy: #101b44;
+  --navy-raised: #18265e;
+  --navy-line: #24336f;
+  --navy-deep: #070d26;
+  --cream: #fff6e0;
+  --muted: #c9d1f0;
+  --pink: #ff2e88;
+  --pink-shadow: #7a0f3f;
+  --yellow: #ffc21a;
+  --green: #2ecc71;
+  --blue: #4fc3f7;
+  --font-display: var(--font-lalezar), cursive;
+  --font-body: var(--font-baloo), sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--navy-deep);
+  color: var(--cream);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input { font: inherit; }
+
+/* One phone-shaped column, centred on larger screens. */
+.screen {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background: var(--navy);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Chamak-patti reflective tape and the scalloped trim. */
+.tape {
+  flex-shrink: 0;
+  height: 12px;
+  background: repeating-linear-gradient(-45deg, var(--pink) 0 11px, var(--yellow) 11px 22px, var(--green) 22px 33px, var(--blue) 33px 44px);
+}
+.scallop {
+  flex-shrink: 0;
+  height: 12px;
+  background: radial-gradient(circle at 10px 0, var(--yellow) 9px, transparent 10px) 0 0 / 20px 12px repeat-x;
+}
+.scallop.up { transform: rotate(180deg); }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
