@@ -12,3 +12,4 @@ __pycache__/
 cricket/data/
 
 .DS_Store
+.neon
