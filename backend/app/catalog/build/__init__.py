@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 import psycopg
 
-from ...settings import DATABASE_URL
+from ...settings import CRICKET_DATABASE_URL, DATABASE_URL
 from . import wikipedia as wiki
 from .cricket import TEAM_COUNTRY, cricket_rows
 from .recipe import Recipe
@@ -84,7 +84,7 @@ def gather(conn, recipe: Recipe) -> list[Found]:
         found.append(_people(linked, unlinked, recipe.countries, "wikipedia-cabinet", only_people=True))
 
     if recipe.cricket:
-        rows = cricket_rows(DATABASE_URL, recipe.cricket)
+        rows = cricket_rows(CRICKET_DATABASE_URL, recipe.cricket)
         titles = wiki.cricinfo_articles([r[0] for r in rows if r[0]])
         ids = wiki.resolve(set(titles.values()))
         for team in {r[2] for r in rows}:

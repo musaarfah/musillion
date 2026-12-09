@@ -61,6 +61,29 @@ Everything is done in the admin console at **http://localhost:8010/docs**: click
 today's set stays up, and anyone who already played it sees their results. Nothing is generated or picked
 at random. Once a day has been played, its questions are locked, and every question and day is kept.
 
+## Live site
+
+**https://musillion.vercel.app**. Three pieces, all on free plans:
+
+| Piece | Where | Notes |
+|---|---|---|
+| Frontend (`web/`) | Vercel project `musillion` | `BACKEND_URL=https://musillion-api.vercel.app` |
+| Backend (`backend/`) | Vercel project `musillion-api` | `DATABASE_URL` (Neon, pooled) and `ADMIN_TOKEN` |
+| Database | Neon project `solitary-frost-93903809` | Singapore, Postgres 18 |
+
+Both Vercel projects run in Singapore (`sin1`), next to the database, and redeploy on every push to
+`main`. After a quiet spell the first request takes about a second to wake up.
+
+- **Live admin:** https://musillion-api.vercel.app/docs, Authorize with the `ADMIN_TOKEN` in
+  `backend/.env.production` (not your local one). Write, schedule, pin and publish there as locally.
+- **Build lists into the live database** from the laptop (builds crawl for minutes, longer than Vercel
+  allows; the cricket tables are read from the local database, `CRICKET_DATABASE_URL`):
+  `cd backend && env $(grep ^DATABASE_URL= .env.production) ../.venv/bin/python -m app.cli build <slug>`
+- **Schema changes:** add a migration, then run it on Neon the same way with `... -m app.cli migrate`,
+  before pushing code that needs it.
+- **Secrets:** `backend/.env.production` (live database and admin token) and the root `.env.local`
+  (from `neon init`) are gitignored. Never commit or share them.
+
 ## API
 
 | | Endpoint | |

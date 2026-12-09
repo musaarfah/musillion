@@ -53,6 +53,13 @@ Admin console: http://localhost:8010/docs (Authorize with `ADMIN_TOKEN` from `ba
 - Never scrape ESPNcricinfo (it blocks bots, and its terms forbid it). Cricket comes from Cricsheet
   (`cricket/`). A one-off ESPN lookup, if ever needed, is pasted in by the user.
 
+## Live
+
+- Live: Vercel projects `musillion` (web) and `musillion-api` (backend), both region `sin1`, and Neon
+  (Singapore). Pushing to `main` deploys both. Secrets are in `backend/.env.production`; never print them.
+- The live database is the source of truth for questions, days and plays. Builds and migrations for it
+  run from the laptop with `env $(grep ^DATABASE_URL= backend/.env.production)`; ask before writing to it.
+
 ## Gotchas
 
 - Port 8000 is used by another app on this machine: the backend runs on 8010.

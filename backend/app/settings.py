@@ -14,6 +14,8 @@ if _env.exists():
             os.environ.setdefault(key.strip(), value.strip())
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://localhost:5432/musillion")
+# The cricket tables (cricket/) stay on the laptop, also when lists are built into the live database.
+CRICKET_DATABASE_URL = os.environ.get("CRICKET_DATABASE_URL", "postgresql://localhost:5432/musillion")
 ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "")  # empty: the admin API refuses every request
 
 
