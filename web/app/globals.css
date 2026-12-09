@@ -17,38 +17,75 @@
 
 * { box-sizing: border-box; }
 
+html { background: var(--navy-deep); } /* only html: a body background would cover the scene below */
 html, body {
   margin: 0;
-  background: var(--navy-deep);
   color: var(--cream);
   font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
 }
+body { overflow-x: clip; } /* full-bleed tape is 100vw wide */
+
+/* One painted scene behind every screen, edge to edge: navy in the middle deepening to plum at the
+   sides, like a truck's panel, so the content column has no visible edge. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(ellipse 70% 90% at 50% 40%, #1a2a6c 0%, var(--navy) 45%, transparent 100%),
+    linear-gradient(90deg, #3a0f3f 0%, var(--navy-deep) 30%, var(--navy-deep) 70%, #3a0f3f 100%);
+}
+/* Truck-art pattern down both sides (diamonds and dots in the tape colours), fading toward the middle.
+   Wide screens only: on a phone there are no sides. */
+@media (min-width: 900px) {
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.13;
+    background:
+      radial-gradient(circle, var(--yellow) 2.5px, transparent 3.5px) 0 0 / 48px 48px,
+      radial-gradient(circle, var(--pink) 2px, transparent 3px) 24px 24px / 48px 48px,
+      conic-gradient(from 45deg at 50% 50%, var(--green) 0 25%, transparent 0 50%, var(--blue) 0 75%, transparent 0)
+        12px 12px / 64px 64px;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, transparent 28%, transparent 72%, #000 100%);
+    mask-image: linear-gradient(90deg, #000 0%, transparent 28%, transparent 72%, #000 100%);
+  }
+  body:has(.no-pattern)::after { display: none; } /* the home page has its photo instead */
+}
 
 button, input { font: inherit; }
 
-/* One phone-shaped column, centred on larger screens. */
+/* The content column: no panel of its own, it floats on the scene; wider on laptops. */
 .screen {
   position: relative;
   width: 100%;
   max-width: 440px;
   min-height: 100dvh;
   margin: 0 auto;
-  background: var(--navy);
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+}
+@media (min-width: 900px) {
+  .screen { max-width: 620px; }
 }
 
 /* Chamak-patti reflective tape and the scalloped trim. */
 .tape {
   flex-shrink: 0;
   height: 12px;
+  width: 100vw;
+  margin-left: calc(50% - 50vw); /* edge to edge, like a truck's trim, whatever the column's width */
   background: repeating-linear-gradient(-45deg, var(--pink) 0 11px, var(--yellow) 11px 22px, var(--green) 22px 33px, var(--blue) 33px 44px);
 }
 .scallop {
   flex-shrink: 0;
   height: 12px;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
   background: radial-gradient(circle at 10px 0, var(--yellow) 9px, transparent 10px) 0 0 / 20px 12px repeat-x;
 }
 .scallop.up { transform: rotate(180deg); }

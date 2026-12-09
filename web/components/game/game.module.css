@@ -155,3 +155,7 @@
   100% { transform: translate(-50%, -90px) scale(0.95) rotate(-3deg); opacity: 0; }
 }
 @keyframes sheen { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+
+@media (min-width: 900px) {
+  .prompt { font-size: 50px; }
+}

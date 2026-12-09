@@ -6,8 +6,8 @@ import styles from './page.module.css';
 
 export default function Home() {
   return (
-    <main className="screen">
-      <Image src={truckArt} alt="" fill priority sizes="440px" className={styles.backdrop} />
+    <main className="screen no-pattern">
+      <Image src={truckArt} alt="" fill priority sizes="100vw" className={styles.backdrop} />
       <div className={styles.vignette} />
       <div className={styles.content}>
         <div className="tape" />
